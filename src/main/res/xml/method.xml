@@ -1,0 +1,5 @@
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="xyz.giuseppem99.dettato.Setup">
+    <subtype android:imeSubtypeLocale="it_IT" android:languageTag="it-IT"
+        android:imeSubtypeMode="voice" android:isAuxiliary="false"/>
+</input-method>

@@ -1,0 +1,9 @@
+.tools/
+.gradle/
+build/
+dist/
+local.properties
+keystore.properties
+*.jks
+*.keystore
+__pycache__/

@@ -1,0 +1,9 @@
+Dettato (2026) — GPL-3.0-or-later. No warranty.
+TinyASR source, dkaraush/tinyasr, GPL-3.0-or-later
+https://github.com/dkaraush/tinyasr/tree/39021c5372df3d311c9968583c60331e03ab097b
+Quantized multilingual model, TelegramMessenger/TinyASR, GPL-3.0-or-later
+https://huggingface.co/TelegramMessenger/TinyASR/tree/7a22af6ecb5b28aab96afb92be6b528b079a4d7d
+Training data primarily YODAS v3, ESPnet (CC BY 3.0). Per-source credits:
+https://huggingface.co/datasets/espnet/yodas3
+Silero VAD, Silero Team, MIT. See SILERO-LICENSE.txt.
+Rust standard library, Rust Project Developers, MIT or Apache-2.0.

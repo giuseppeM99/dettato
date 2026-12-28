@@ -1,0 +1,4 @@
+*.bin binary
+*.jar binary
+# Sorgenti di TinyASR lasciati identici agli originali.
+vendor/** -text linguist-vendored

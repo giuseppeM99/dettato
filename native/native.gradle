@@ -1,0 +1,107 @@
+// Compila TinyASR (Rust) e il ponte JNI (C). Gradle lo esegue da solo prima dell'APK.
+import javax.inject.Inject
+import org.gradle.process.ExecOperations
+
+abstract class NativeBuild extends DefaultTask {
+    @InputDirectory @PathSensitive(PathSensitivity.RELATIVE) abstract DirectoryProperty getTinyasr()
+    @InputDirectory @PathSensitive(PathSensitivity.RELATIVE) abstract DirectoryProperty getBridge()
+    @Input abstract Property<String> getAbi()
+    @Input abstract Property<String> getNdk()
+    @Input abstract Property<String> getCargoBin()
+    @OutputDirectory abstract DirectoryProperty getOutput()
+    @Internal abstract DirectoryProperty getWork()
+    @Inject abstract ExecOperations getProcess()
+
+    static final TARGETS = [
+        'arm64-v8a': 'aarch64-linux-android',
+        'x86_64'   : 'x86_64-linux-android',
+        'host'     : 'x86_64-unknown-linux-gnu',
+    ]
+
+    @TaskAction
+    void build() {
+        def target = TARGETS[abi.get()]
+        if (!target) throw new GradleException("ABI non supportata: ${abi.get()}")
+        def source = tinyasr.get().asFile
+        def native_ = bridge.get().asFile
+        def copy = new File(work.get().asFile, 'tinyasr')
+
+        // Copia di compilazione: gli originali restano intatti.
+        def paths = [] as Set
+        source.eachFileRecurse(groovy.io.FileType.FILES) { file ->
+            def path = source.toPath().relativize(file.toPath()).toString()
+            paths << path
+            def data = file.bytes
+            if (path == 'src/session.rs') data = replaceOnce(file, '    v_on: bool,', '    pub(crate) v_on: bool,')
+            if (path == 'src/ffi.rs') data = (file.getText('UTF-8') + new File(native_, 'speech.rs').getText('UTF-8')).getBytes('UTF-8')
+            def dest = new File(copy, path)
+            dest.parentFile.mkdirs()
+            // Riscrive solo ciò che cambia, così cargo non ricompila a vuoto.
+            if (!dest.exists() || !Arrays.equals(dest.bytes, data)) dest.bytes = data
+        }
+        copy.eachFileRecurse(groovy.io.FileType.FILES) { file ->
+            if (!(copy.toPath().relativize(file.toPath()).toString() in paths)) file.delete()
+        }
+
+        def rust = new File(work.get().asFile, 'rust')
+        def cargo = new File(cargoBin.get(), 'cargo')
+        process.exec {
+            it.environment('PATH',cargoBin.get() + File.pathSeparator + System.getenv('PATH'))
+            it.environment('CARGO_TARGET_DIR', rust.path)
+            it.workingDir(copy)
+            it.commandLine(cargo.exists() ? cargo.path : 'cargo', 'build', '--offline', '--release', '--features', 'c-api', '--target', target)
+        }
+
+        def lib = new File(rust, "$target/release/libtinyasr.a").path
+        def include = '-I' + new File(source, 'include').path
+        def out = output.get().asFile
+        if (abi.get() == 'host') {
+            process.exec {
+                it.commandLine('cc', include, new File(native_, 'test.c').path, lib,
+                    '-o', new File(out, 'test').path, '-lpthread', '-ldl', '-lm')
+            }
+        } else {
+            def dir = new File(out, abi.get())
+            dir.mkdirs()
+            process.exec {
+                it.commandLine("${ndk.get()}/toolchains/llvm/prebuilt/linux-x86_64/bin/${target}28-clang".toString(),
+                    '-shared', '-O2', '-Wall', '-Werror', include, new File(native_, 'bridge.c').path, lib,
+                    '-Wl,--exclude-libs,ALL,-z,defs,-z,max-page-size=16384', '-s', '-ldl', '-lm',
+                    '-o', new File(dir, 'libdettato.so').path)
+            }
+        }
+    }
+
+    static byte[] replaceOnce(File file, String from, String to) {
+        def text = file.getText('UTF-8')
+        if (text.split(java.util.regex.Pattern.quote(from), -1).length != 2)
+            throw new GradleException("${file.name}: atteso una sola volta '$from'. TinyASR è cambiato?")
+        text.replace(from, to).getBytes('UTF-8')
+    }
+}
+
+def configure = { NativeBuild task, String abi ->
+    task.group = 'build'
+    task.tinyasr.set(layout.projectDirectory.dir('vendor/tinyasr'))
+    task.bridge.set(layout.projectDirectory.dir('native'))
+    task.abi.set(abi)
+    task.ndk.set(abi == 'host' ? providers.provider { '' }
+        : androidComponents.sdkComponents.ndkDirectory.map { it.asFile.path })
+    // Rust da scripts/rust-local.sh, altrimenti quello installato nel sistema.
+    task.cargoBin.set(layout.projectDirectory.dir('.tools/rust/bin').asFile.path)
+    task.work.set(layout.buildDirectory.dir('native'))
+    task.output.set(layout.buildDirectory.dir("native/$abi"))
+}
+
+def nativeLib = tasks.register('nativeLib', NativeBuild) {
+    description = 'Compila libdettato.so per il telefono.'
+    configure(it, providers.gradleProperty('abi').getOrElse('arm64-v8a'))
+}
+tasks.register('nativeTest', NativeBuild) {
+    description = 'Compila il test del motore per questo pc.'
+    configure(it, 'host')
+}
+
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    variant.sources.jniLibs.addGeneratedSourceDirectory(nativeLib) { it.output }
+}

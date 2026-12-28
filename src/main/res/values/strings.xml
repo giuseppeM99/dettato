@@ -1,0 +1,46 @@
+<resources>
+    <string name="app_name">Dettato</string>
+
+    <!-- Schermata iniziale -->
+    <string name="setup_subtitle">Dettatura in tempo reale, tutta sul telefono.</string>
+    <string name="step_mic">Microfono</string>
+    <string name="step_mic_todo">Serve per ascoltarti. L’audio non lascia il telefono e non viene salvato.</string>
+    <string name="step_mic_done">Autorizzato</string>
+    <string name="step_mic_action">Consenti microfono</string>
+    <string name="step_mic_settings">Apri i permessi dell’app</string>
+    <string name="step_ime">Tastiera</string>
+    <string name="step_ime_todo">Attiva Dettato nell’elenco. La tua tastiera abituale resta attiva.</string>
+    <string name="step_ime_done">Attivata</string>
+    <string name="step_ime_action">Apri impostazioni tastiera</string>
+    <string name="step_try">Prova</string>
+    <string name="step_try_text">Scegli Dettato e inizia a parlare.</string>
+    <string name="step_try_hint">Il testo comparirà qui</string>
+    <string name="step_try_action">Scegli tastiera</string>
+    <string name="step_done_mark">✓</string>
+    <string name="how_title">Come funziona</string>
+    <string name="how_text">In qualsiasi campo di testo apri il selettore tastiere di Android e scegli Dettato: l’ascolto parte da solo.\n\nConferma o Indietro inserisce il testo e riapre la tastiera precedente. Annulla lo scarta.\n\nSi ferma da solo dopo 5 secondi di silenzio, 10 se non hai ancora parlato. Non invia mai messaggi.</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_text">Dettato non raccoglie, non salva e non trasmette dati. Il microfono è l’unico permesso: l’audio viene trascritto sul telefono e poi eliminato dalla memoria. Il testo va solo nel campo che hai scelto.</string>
+    <string name="licenses">Licenze</string>
+    <string name="version">Dettato %1$s · GPL-3.0-or-later</string>
+    <string name="close">Chiudi</string>
+
+    <!-- Tastiera -->
+    <string name="confirm">Conferma</string>
+    <string name="cancel">Annulla</string>
+    <string name="ime_ready">Stop dopo 5 s di silenzio</string>
+    <string name="ime_hint">Parla pure…</string>
+    <string name="ime_starting">Avvio microfono…</string>
+    <string name="ime_listening">In ascolto</string>
+    <string name="ime_listening_time">In ascolto · %1$s</string>
+    <string name="ime_stopping_time">Stop tra %1$d s · %2$s</string>
+    <string name="ime_finishing">Ultime correzioni…</string>
+    <string name="ime_cancelled">Dettatura annullata</string>
+    <string name="ime_inserted">Testo inserito</string>
+    <string name="ime_no_speech">Nessuna voce riconosciuta</string>
+    <string name="ime_locked">Sblocca il telefono per dettare</string>
+    <string name="ime_need_mic">Apri Dettato e autorizza il microfono</string>
+    <string name="ime_mic_error">Microfono non disponibile. Controlla i permessi.</string>
+    <string name="ime_model_error">Errore del modello locale. Riprova.</string>
+    <string name="ime_insert_error">Inserimento non riuscito</string>
+</resources>

@@ -1,0 +1,56 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:clipToPadding="false">
+    <LinearLayout android:id="@+id/panel" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical"
+        android:focusableInTouchMode="true"
+        android:paddingHorizontal="20dp" android:paddingVertical="24dp">
+
+        <ImageView android:layout_width="64dp" android:layout_height="64dp"
+            android:importantForAccessibility="no" android:src="@drawable/logo"/>
+        <TextView style="@style/Title" android:layout_marginTop="16dp"
+            android:text="@string/app_name" android:textSize="32sp"/>
+        <TextView style="@style/Body" android:layout_marginTop="4dp" android:layout_marginBottom="12dp"
+            android:text="@string/setup_subtitle" android:textSize="16sp"/>
+
+        <LinearLayout style="@style/Card">
+            <LinearLayout style="@style/StepHeader">
+                <TextView android:id="@+id/mic_mark" style="@style/StepMark"/>
+                <TextView style="@style/Title" android:text="@string/step_mic"/>
+            </LinearLayout>
+            <TextView android:id="@+id/mic_text" style="@style/Body"/>
+            <Button android:id="@+id/mic_action" style="@style/Action"/>
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+            <LinearLayout style="@style/StepHeader">
+                <TextView android:id="@+id/ime_mark" style="@style/StepMark"/>
+                <TextView style="@style/Title" android:text="@string/step_ime"/>
+            </LinearLayout>
+            <TextView android:id="@+id/ime_text" style="@style/Body"/>
+            <Button android:id="@+id/ime_action" style="@style/Action" android:text="@string/step_ime_action"/>
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/try_card" style="@style/Card">
+            <LinearLayout style="@style/StepHeader">
+                <TextView style="@style/StepMark" android:text="3"/>
+                <TextView style="@style/Title" android:text="@string/step_try"/>
+            </LinearLayout>
+            <TextView style="@style/Body" android:text="@string/step_try_text"/>
+            <EditText android:id="@+id/try_field" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                android:background="@drawable/field" android:gravity="top" android:hint="@string/step_try_hint"
+                android:importantForAutofill="no" android:inputType="textMultiLine|textCapSentences"
+                android:maxLines="5" android:minHeight="48dp" android:padding="12dp"
+                android:textColor="@color/text" android:textColorHint="@color/muted" android:textSize="16sp"/>
+            <Button android:id="@+id/try_action" style="@style/Action" android:text="@string/step_try_action"/>
+        </LinearLayout>
+
+        <TextView style="@style/Title" android:layout_marginTop="28dp" android:text="@string/how_title"/>
+        <TextView style="@style/Body" android:text="@string/how_text"/>
+        <TextView style="@style/Title" android:layout_marginTop="28dp" android:text="@string/privacy_title"/>
+        <TextView style="@style/Body" android:text="@string/privacy_text"/>
+        <TextView android:id="@+id/version" style="@style/Body" android:layout_marginTop="28dp" android:textSize="13sp"/>
+        <Button android:id="@+id/licenses" style="@style/Action.Neutral" android:text="@string/licenses"/>
+    </LinearLayout>
+</ScrollView>
