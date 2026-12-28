@@ -3,10 +3,11 @@ package xyz.giuseppem99.dettato;
 import android.inputmethodservice.InputMethodService;
 import android.media.*;
 import android.os.*;
+import android.text.InputType;
 import android.view.*;
 import android.view.inputmethod.*;
 import android.widget.*;
-import java.util.Arrays;
+import java.util.*;
 import java.util.concurrent.*;
 import static android.Manifest.permission.RECORD_AUDIO;
 
@@ -16,6 +17,8 @@ import static android.Manifest.permission.RECORD_AUDIO;
  */
 public final class VoiceIme extends InputMethodService {
     private static final int RATE = 16000;
+    private static final List<String> TELEGRAM = Arrays.asList("org.telegram.messenger",
+        "org.telegram.messenger.web", "org.telegram.messenger.beta");
     // Due thread separati: il microfono continua a registrare anche mentre il modello
     // si carica o resta indietro, così non si perdono le prime parole.
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -37,6 +40,8 @@ public final class VoiceIme extends InputMethodService {
         final BlockingQueue<short[]> frames = new ArrayBlockingQueue<>(250);
         // stop: chiude e trascrive quanto detto. cancelled: butta via tutto.
         volatile boolean stop, cancelled, captureDone, failed;
+        // Chiesto tenendo premuto Conferma: dopo l'inserimento, invia il messaggio.
+        boolean send;
         Session(InputConnection c) { connection = c; }
     }
 
@@ -57,6 +62,15 @@ public final class VoiceIme extends InputMethodService {
     private boolean current(Session s) {
         return visible && !leaving && s == active && !s.cancelled && isInputViewShown() && allowed()
             && getCurrentInputConnection() == s.connection;
+    }
+
+    // Le app che dichiarano il tasto Invia lo ricevono. Telegram non lo dichiara, ma se lo riceve
+    // invia. A tutte le altre non si manda: Android lo trasformerebbe in un Invio, cioè un a capo.
+    private boolean canSend() {
+        EditorInfo field = getCurrentInputEditorInfo();
+        if ((field.imeOptions & EditorInfo.IME_MASK_ACTION) == EditorInfo.IME_ACTION_SEND) return true;
+        int multiline = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE;
+        return TELEGRAM.contains(field.packageName) && (field.inputType & multiline) == multiline;
     }
 
     @Override public View onCreateInputView() {
@@ -81,6 +95,11 @@ public final class VoiceIme extends InputMethodService {
         level = panel.findViewById(R.id.level);
         confirm = panel.findViewById(R.id.confirm);
         confirm.setOnClickListener(v -> stop());
+        confirm.setOnLongClickListener(v -> {
+            if (active != null && current(active)) active.send = canSend();
+            stop();
+            return true;
+        });
         panel.findViewById(R.id.cancel).setOnClickListener(v -> {
             abort();
             idle(R.string.ime_cancelled);
@@ -283,8 +302,15 @@ public final class VoiceIme extends InputMethodService {
         if (min <= 0 || checkSelfPermission(RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) throw new IllegalStateException();
         // VOICE_RECOGNITION chiede al telefono l'audio adatto al riconoscimento vocale.
         // Il buffer è di almeno 2 secondi, per assorbire i rallentamenti.
-        AudioRecord mic = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,
-            RATE, channel, format, Math.max(min, RATE * 4));
+        AudioRecord.Builder builder = new AudioRecord.Builder()
+            .setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION)
+            .setAudioFormat(new AudioFormat.Builder().setSampleRate(RATE)
+                .setChannelMask(channel).setEncoding(format).build())
+            .setBufferSizeInBytes(Math.max(min, RATE * 4));
+        // Se un'altra app sta già registrando (per esempio lo schermo), Android dà la precedenza a
+        // lei e la tastiera riceve silenzio. Un ascolto dichiarato privato passa invece davanti.
+        if (Build.VERSION.SDK_INT >= 30) builder.setPrivacySensitive(true);
+        AudioRecord mic = builder.build();
         // 640 campioni a 16 kHz sono 40 ms, il blocco massimo accettato da bridge.c.
         short[] frame = new short[640];
         int n = 0;
@@ -362,6 +388,7 @@ public final class VoiceIme extends InputMethodService {
             idle(R.string.ime_insert_error);
             return;
         }
+        if (s.send) s.connection.performEditorAction(EditorInfo.IME_ACTION_SEND);
         idle(R.string.ime_inserted);
         previous();
     }
