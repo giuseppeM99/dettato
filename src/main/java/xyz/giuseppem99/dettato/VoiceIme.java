@@ -66,7 +66,8 @@ public final class VoiceIme extends InputMethodService {
 
     // Cosa fare dopo l'inserimento se si tiene premuto Conferma. Si usa l'azione dichiarata dal
     // campo (invia, vai, cerca). I campi a più righe di solito non la dichiarano, ma molte chat,
-    // come Telegram, inviano lo stesso se la ricevono. Le altre possono aggiungere un a capo.
+    // come Telegram, inviano lo stesso se la ricevono. Alle altre arriva un Invio che i campi
+    // standard scartano, senza andare a capo.
     private int sendAction() {
         EditorInfo field = getCurrentInputEditorInfo();
         int action = field.imeOptions & EditorInfo.IME_MASK_ACTION;

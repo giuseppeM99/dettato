@@ -18,7 +18,7 @@
     <string name="step_try_action">Scegli tastiera</string>
     <string name="step_done_mark">✓</string>
     <string name="how_title">Come funziona</string>
-    <string name="how_text">In qualsiasi campo di testo apri il selettore tastiere di Android e scegli Dettato: l’ascolto parte da solo.\n\nConferma o Indietro inserisce il testo e riapre la tastiera precedente. Annulla lo scarta.\n\nTieni premuto Conferma per inviare subito il messaggio o avviare la ricerca. Se l’app non lo permette, inserisce il testo e può aggiungere un a capo.\n\nSi ferma da solo dopo 5 secondi di silenzio, 10 se non hai ancora parlato. Da solo non invia mai messaggi.</string>
+    <string name="how_text">In qualsiasi campo di testo apri il selettore tastiere di Android e scegli Dettato: l’ascolto parte da solo.\n\nConferma o Indietro inserisce il testo e riapre la tastiera precedente. Annulla lo scarta.\n\nTieni premuto Conferma per inviare subito il messaggio o avviare la ricerca. Se l’app non lo permette, inserisce il testo e basta.\n\nSi ferma da solo dopo 5 secondi di silenzio, 10 se non hai ancora parlato. Da solo non invia mai messaggi.</string>
     <string name="privacy_title">Privacy</string>
     <string name="privacy_text">Dettato non raccoglie, non salva e non trasmette dati. Il microfono è l’unico permesso: l’audio viene trascritto sul telefono e poi eliminato dalla memoria. Il testo va solo nel campo che hai scelto.</string>
     <string name="licenses">Licenze</string>
