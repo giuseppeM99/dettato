@@ -1,0 +1,18 @@
+Dettato è una tastiera vocale piccola e semplice. Tu parli, lei scrive, e tutto resta sul telefono.
+
+Come funziona
+• In un campo di testo apri il selettore tastiere e scegli Dettato: l'ascolto parte da solo.
+• Le parole compaiono mentre parli.
+• Conferma o Indietro inserisce il testo e riapre la tua tastiera. Annulla lo scarta.
+• Tieni premuto Conferma per inviare subito il messaggio, nelle app che lo permettono.
+• Se smetti di parlare, dopo 5 secondi inserisce il testo da sola.
+
+Privacy
+L'unico permesso è il microfono. Dettato non può collegarsi a Internet, non salva l'audio e non raccoglie dati. Niente account e niente pubblicità.
+
+Buono a sapersi
+• Solo italiano, per ora.
+• Come ogni riconoscimento vocale può sbagliare, soprattutto con rumore di fondo: rileggi prima di inviare.
+• Richiede Android 9 o successivo e un telefono a 64 bit.
+
+Usa TinyASR e Silero VAD. Nessuna affiliazione con Telegram.

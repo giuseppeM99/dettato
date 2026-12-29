@@ -1,0 +1,18 @@
+Dettato is a small, simple voice keyboard for Italian. You talk, it types, and everything stays on your phone.
+
+How it works
+• In a text field, open the keyboard picker and choose Dettato: it starts listening right away.
+• Words appear as you speak.
+• Conferma (confirm) or Back inserts the text and brings back your keyboard. Annulla (cancel) discards it.
+• Hold Conferma to send the message right away, in apps that support it.
+• If you stop talking, it inserts the text by itself after 5 seconds.
+
+Privacy
+The microphone is the only permission. Dettato cannot access the Internet, does not store audio and does not collect data. No accounts and no ads.
+
+Good to know
+• Italian only, for now. The interface is in Italian too.
+• Like any speech recognition it can make mistakes, especially with background noise: read before you send.
+• Requires Android 9 or later and a 64-bit phone.
+
+Uses TinyASR and Silero VAD. Not affiliated with Telegram.

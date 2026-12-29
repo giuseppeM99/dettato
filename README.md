@@ -38,6 +38,8 @@ La prima volta apri Dettato, consenti il microfono e attiva la tastiera. Poi, in
 2. **Parla.** Le parole compaiono mentre le dici, senza limiti di durata.
 3. **Conferma.** Il testo entra nel campo e torna la tua tastiera. Se smetti di parlare, dopo 5 secondi fa tutto da solo.
 
+Tieni premuto **Conferma** per inviare subito il messaggio, nelle app che lo permettono.
+
 *Annulla* scarta il testo.
 
 ## Cosa aspettarsi

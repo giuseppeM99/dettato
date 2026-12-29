@@ -3,6 +3,7 @@ package xyz.giuseppem99.dettato;
 import android.inputmethodservice.InputMethodService;
 import android.media.*;
 import android.os.*;
+import android.text.InputType;
 import android.view.*;
 import android.view.inputmethod.*;
 import android.widget.*;
@@ -37,6 +38,10 @@ public final class VoiceIme extends InputMethodService {
         final BlockingQueue<short[]> frames = new ArrayBlockingQueue<>(250);
         // stop: chiude e trascrive quanto detto. cancelled: butta via tutto.
         volatile boolean stop, cancelled, captureDone, failed;
+        // Android sta dando il microfono a un'altra app e a noi solo silenzio.
+        volatile boolean silenced;
+        // Azione chiesta tenendo premuto Conferma, da eseguire una volta dopo l'inserimento.
+        int action = EditorInfo.IME_ACTION_NONE;
         Session(InputConnection c) { connection = c; }
     }
 
@@ -57,6 +62,20 @@ public final class VoiceIme extends InputMethodService {
     private boolean current(Session s) {
         return visible && !leaving && s == active && !s.cancelled && isInputViewShown() && allowed()
             && getCurrentInputConnection() == s.connection;
+    }
+
+    // Cosa fare dopo l'inserimento se si tiene premuto Conferma. Si usa l'azione dichiarata dal
+    // campo (invia, vai, cerca). I campi a più righe di solito non la dichiarano, ma molte chat,
+    // come Telegram, inviano lo stesso se la ricevono. Alle altre arriva un Invio che i campi
+    // standard scartano, senza andare a capo.
+    private int sendAction() {
+        EditorInfo field = getCurrentInputEditorInfo();
+        int action = field.imeOptions & EditorInfo.IME_MASK_ACTION;
+        if (action == EditorInfo.IME_ACTION_SEND || action == EditorInfo.IME_ACTION_GO
+            || action == EditorInfo.IME_ACTION_SEARCH) return action;
+        int multiline = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE;
+        return (field.inputType & multiline) == multiline ? EditorInfo.IME_ACTION_SEND
+            : EditorInfo.IME_ACTION_NONE;
     }
 
     @Override public View onCreateInputView() {
@@ -81,6 +100,11 @@ public final class VoiceIme extends InputMethodService {
         level = panel.findViewById(R.id.level);
         confirm = panel.findViewById(R.id.confirm);
         confirm.setOnClickListener(v -> stop());
+        confirm.setOnLongClickListener(v -> {
+            if (active != null && current(active)) active.action = sendAction();
+            stop();
+            return true;
+        });
         panel.findViewById(R.id.cancel).setOnClickListener(v -> {
             abort();
             idle(R.string.ime_cancelled);
@@ -271,7 +295,7 @@ public final class VoiceIme extends InputMethodService {
                 - preview.getHeight() + preview.getCompoundPaddingTop() + preview.getCompoundPaddingBottom()));
         }
         String time = android.text.format.DateUtils.formatElapsedTime(elapsed);
-        status.setText(left <= 3 ? getString(R.string.ime_stopping_time, left, time)
+        status.setText(s.silenced ? getString(R.string.ime_mic_busy) : left <= 3 ? getString(R.string.ime_stopping_time, left, time)
             : getString(R.string.ime_listening_time, time));
     }
 
@@ -283,11 +307,20 @@ public final class VoiceIme extends InputMethodService {
         if (min <= 0 || checkSelfPermission(RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) throw new IllegalStateException();
         // VOICE_RECOGNITION chiede al telefono l'audio adatto al riconoscimento vocale.
         // Il buffer è di almeno 2 secondi, per assorbire i rallentamenti.
-        AudioRecord mic = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,
-            RATE, channel, format, Math.max(min, RATE * 4));
+        AudioRecord.Builder builder = new AudioRecord.Builder()
+            .setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION)
+            .setAudioFormat(new AudioFormat.Builder().setSampleRate(RATE)
+                .setChannelMask(channel).setEncoding(format).build())
+            .setBufferSizeInBytes(Math.max(min, RATE * 4));
+        // Se un'altra app sta già registrando (per esempio lo schermo), Android dà la precedenza a
+        // lei e la tastiera riceve silenzio. Un ascolto dichiarato privato passa invece davanti,
+        // a meno che anche l'altro sia privato: in quel caso si può solo avvisare.
+        if (Build.VERSION.SDK_INT >= 30) builder.setPrivacySensitive(true);
+        AudioRecord mic = builder.build();
         // 640 campioni a 16 kHz sono 40 ms, il blocco massimo accettato da bridge.c.
         short[] frame = new short[640];
         int n = 0;
+        long nextCheck = 0;
         try {
             if (s.cancelled || s.stop) return;
             mic.startRecording();
@@ -304,6 +337,17 @@ public final class VoiceIme extends InputMethodService {
                 // Coda piena: il telefono non sta al passo. Meglio un errore che un testo con dei buchi.
                 if (!s.frames.offer(frame.clone())) throw new IllegalStateException();
                 n = 0;
+                // Può cambiare in qualsiasi momento, quindi si ricontrolla ogni mezzo secondo.
+                long now = SystemClock.elapsedRealtime();
+                if (Build.VERSION.SDK_INT >= 29 && now >= nextCheck) {
+                    AudioRecordingConfiguration mine = mic.getActiveRecordingConfiguration();
+                    s.silenced = mine != null && mine.isClientSilenced();
+                    // Subito, senza aspettare che il modello sia carico.
+                    if (s.silenced) ui.post(() -> {
+                        if (current(s) && !s.stop) status.setText(R.string.ime_mic_busy);
+                    });
+                    nextCheck = now + 500;
+                }
             }
             // L'ultimo blocco, anche se incompleto: può contenere la fine di una parola.
             if (n > 0 && !s.cancelled && !s.frames.offer(Arrays.copyOf(frame,n)))
@@ -362,6 +406,7 @@ public final class VoiceIme extends InputMethodService {
             idle(R.string.ime_insert_error);
             return;
         }
+        if (s.action != EditorInfo.IME_ACTION_NONE) s.connection.performEditorAction(s.action);
         idle(R.string.ime_inserted);
         previous();
     }

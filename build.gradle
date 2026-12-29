@@ -12,8 +12,8 @@ android {
         applicationId 'xyz.giuseppem99.dettato'
         minSdk 28
         targetSdk 36
-        versionCode 10
-        versionName '1.0'
+        versionCode 15
+        versionName '1.1'
         ndk { abiFilters.add(providers.gradleProperty('abi').getOrElse('arm64-v8a')) }
     }
     signingConfigs {
@@ -35,6 +35,8 @@ android {
         }
     }
     androidResources { noCompress.add('bin') }
+    // Blocco cifrato che solo Google può leggere: senza, F-Droid può ricompilare lo stesso APK.
+    dependenciesInfo { includeInApk = false }
 }
 
 apply from: 'native/native.gradle'
