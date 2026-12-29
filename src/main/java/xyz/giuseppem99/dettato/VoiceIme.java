@@ -7,7 +7,7 @@ import android.text.InputType;
 import android.view.*;
 import android.view.inputmethod.*;
 import android.widget.*;
-import java.util.*;
+import java.util.Arrays;
 import java.util.concurrent.*;
 import static android.Manifest.permission.RECORD_AUDIO;
 
@@ -17,8 +17,6 @@ import static android.Manifest.permission.RECORD_AUDIO;
  */
 public final class VoiceIme extends InputMethodService {
     private static final int RATE = 16000;
-    private static final List<String> TELEGRAM = Arrays.asList("org.telegram.messenger",
-        "org.telegram.messenger.web", "org.telegram.messenger.beta");
     // Due thread separati: il microfono continua a registrare anche mentre il modello
     // si carica o resta indietro, così non si perdono le prime parole.
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -42,8 +40,8 @@ public final class VoiceIme extends InputMethodService {
         volatile boolean stop, cancelled, captureDone, failed;
         // Android sta dando il microfono a un'altra app e a noi solo silenzio.
         volatile boolean silenced;
-        // Chiesto tenendo premuto Conferma: dopo l'inserimento, invia il messaggio.
-        boolean send;
+        // Azione chiesta tenendo premuto Conferma, da eseguire una volta dopo l'inserimento.
+        int action = EditorInfo.IME_ACTION_NONE;
         Session(InputConnection c) { connection = c; }
     }
 
@@ -66,13 +64,17 @@ public final class VoiceIme extends InputMethodService {
             && getCurrentInputConnection() == s.connection;
     }
 
-    // Le app che dichiarano il tasto Invia lo ricevono. Telegram non lo dichiara, ma se lo riceve
-    // invia. A tutte le altre non si manda: Android lo trasformerebbe in un Invio, cioè un a capo.
-    private boolean canSend() {
+    // Cosa fare dopo l'inserimento se si tiene premuto Conferma. Si usa l'azione dichiarata dal
+    // campo (invia, vai, cerca). I campi a più righe di solito non la dichiarano, ma molte chat,
+    // come Telegram, inviano lo stesso se la ricevono. Le altre possono aggiungere un a capo.
+    private int sendAction() {
         EditorInfo field = getCurrentInputEditorInfo();
-        if ((field.imeOptions & EditorInfo.IME_MASK_ACTION) == EditorInfo.IME_ACTION_SEND) return true;
+        int action = field.imeOptions & EditorInfo.IME_MASK_ACTION;
+        if (action == EditorInfo.IME_ACTION_SEND || action == EditorInfo.IME_ACTION_GO
+            || action == EditorInfo.IME_ACTION_SEARCH) return action;
         int multiline = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE;
-        return TELEGRAM.contains(field.packageName) && (field.inputType & multiline) == multiline;
+        return (field.inputType & multiline) == multiline ? EditorInfo.IME_ACTION_SEND
+            : EditorInfo.IME_ACTION_NONE;
     }
 
     @Override public View onCreateInputView() {
@@ -98,7 +100,7 @@ public final class VoiceIme extends InputMethodService {
         confirm = panel.findViewById(R.id.confirm);
         confirm.setOnClickListener(v -> stop());
         confirm.setOnLongClickListener(v -> {
-            if (active != null && current(active)) active.send = canSend();
+            if (active != null && current(active)) active.action = sendAction();
             stop();
             return true;
         });
@@ -403,7 +405,7 @@ public final class VoiceIme extends InputMethodService {
             idle(R.string.ime_insert_error);
             return;
         }
-        if (s.send) s.connection.performEditorAction(EditorInfo.IME_ACTION_SEND);
+        if (s.action != EditorInfo.IME_ACTION_NONE) s.connection.performEditorAction(s.action);
         idle(R.string.ime_inserted);
         previous();
     }
