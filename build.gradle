@@ -35,6 +35,8 @@ android {
         }
     }
     androidResources { noCompress.add('bin') }
+    // Blocco cifrato che solo Google può leggere: senza, F-Droid può ricompilare lo stesso APK.
+    dependenciesInfo { includeInApk = false }
 }
 
 apply from: 'native/native.gradle'

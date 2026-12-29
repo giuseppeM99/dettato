@@ -1,0 +1,3 @@
+• Hold Conferma to insert the text and send the message right away, in apps that support it.
+• Dictation now works while you record the screen with the microphone.
+• If another app is using the microphone, Dettato tells you.
