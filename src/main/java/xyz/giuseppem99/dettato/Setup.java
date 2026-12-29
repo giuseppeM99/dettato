@@ -41,7 +41,7 @@ public final class Setup extends Activity {
         });
         findViewById(R.id.licenses).setOnClickListener(v -> new AlertDialog.Builder(this)
             .setTitle(R.string.licenses).setMessage(notice()).setPositiveButton(R.string.close, null).show());
-        ((TextView)findViewById(R.id.version)).setText(getString(R.string.version, versionName()));
+        ((TextView)findViewById(R.id.version)).setText(getString(R.string.version, version()));
     }
 
     // Da Android 15 la finestra arriva sotto le barre di sistema e la tastiera.
@@ -95,9 +95,11 @@ public final class Setup extends Activity {
         return false;
     }
 
-    private String versionName() {
+    // Versione e numero di build, per esempio 1.1-b15.
+    private String version() {
         try {
-            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return info.versionName + "-b" + info.getLongVersionCode();
         } catch (PackageManager.NameNotFoundException e) {
             throw new IllegalStateException(e);
         }
