@@ -34,6 +34,7 @@
     <string name="ime_listening">In ascolto</string>
     <string name="ime_listening_time">In ascolto · %1$s</string>
     <string name="ime_stopping_time">Stop tra %1$d s · %2$s</string>
+    <string name="ime_mic_busy">Un’altra app sta usando il microfono</string>
     <string name="ime_finishing">Ultime correzioni…</string>
     <string name="ime_cancelled">Dettatura annullata</string>
     <string name="ime_inserted">Testo inserito</string>

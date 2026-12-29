@@ -8,7 +8,7 @@ Nessun tipo di campo è escluso, password comprese: l’anteprima mostra in chia
 
 Tenendo premuto Conferma, dopo commitText viene chiamato una sola volta performEditorAction(IME_ACTION_SEND), solo se il campo dichiara quell’azione o è un campo a più righe di Telegram ufficiale, che non la dichiara ma la gestisce. Nei campi di Telegram che non la gestiscono, come le didascalie, può aggiungere un a capo.
 
-Da Android 11 il microfono è aperto come privato (setPrivacySensitive): altrimenti, con un’altra registrazione in corso, Android darebbe silenzio alla tastiera. Durante la dettatura possono quindi restare senza audio le altre app che registrano.
+Da Android 11 il microfono è aperto come privato (setPrivacySensitive): altrimenti, con un’altra registrazione in corso, Android darebbe silenzio alla tastiera. Durante la dettatura possono quindi restare senza audio le altre app che registrano. Se anche l’altra registrazione è privata, come quella dello schermo con audio del dispositivo e microfono insieme, Android preferisce l’app in primo piano: Dettato riceve silenzio e lo segnala (isClientSilenced, da Android 10).
 
 ## Origine e licenze
 

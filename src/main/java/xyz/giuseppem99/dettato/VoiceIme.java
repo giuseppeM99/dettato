@@ -40,6 +40,8 @@ public final class VoiceIme extends InputMethodService {
         final BlockingQueue<short[]> frames = new ArrayBlockingQueue<>(250);
         // stop: chiude e trascrive quanto detto. cancelled: butta via tutto.
         volatile boolean stop, cancelled, captureDone, failed;
+        // Android sta dando il microfono a un'altra app e a noi solo silenzio.
+        volatile boolean silenced;
         // Chiesto tenendo premuto Conferma: dopo l'inserimento, invia il messaggio.
         boolean send;
         Session(InputConnection c) { connection = c; }
@@ -290,7 +292,7 @@ public final class VoiceIme extends InputMethodService {
                 - preview.getHeight() + preview.getCompoundPaddingTop() + preview.getCompoundPaddingBottom()));
         }
         String time = android.text.format.DateUtils.formatElapsedTime(elapsed);
-        status.setText(left <= 3 ? getString(R.string.ime_stopping_time, left, time)
+        status.setText(s.silenced ? getString(R.string.ime_mic_busy) : left <= 3 ? getString(R.string.ime_stopping_time, left, time)
             : getString(R.string.ime_listening_time, time));
     }
 
@@ -308,12 +310,14 @@ public final class VoiceIme extends InputMethodService {
                 .setChannelMask(channel).setEncoding(format).build())
             .setBufferSizeInBytes(Math.max(min, RATE * 4));
         // Se un'altra app sta già registrando (per esempio lo schermo), Android dà la precedenza a
-        // lei e la tastiera riceve silenzio. Un ascolto dichiarato privato passa invece davanti.
+        // lei e la tastiera riceve silenzio. Un ascolto dichiarato privato passa invece davanti,
+        // a meno che anche l'altro sia privato: in quel caso si può solo avvisare.
         if (Build.VERSION.SDK_INT >= 30) builder.setPrivacySensitive(true);
         AudioRecord mic = builder.build();
         // 640 campioni a 16 kHz sono 40 ms, il blocco massimo accettato da bridge.c.
         short[] frame = new short[640];
         int n = 0;
+        long nextCheck = 0;
         try {
             if (s.cancelled || s.stop) return;
             mic.startRecording();
@@ -330,6 +334,17 @@ public final class VoiceIme extends InputMethodService {
                 // Coda piena: il telefono non sta al passo. Meglio un errore che un testo con dei buchi.
                 if (!s.frames.offer(frame.clone())) throw new IllegalStateException();
                 n = 0;
+                // Può cambiare in qualsiasi momento, quindi si ricontrolla ogni mezzo secondo.
+                long now = SystemClock.elapsedRealtime();
+                if (Build.VERSION.SDK_INT >= 29 && now >= nextCheck) {
+                    AudioRecordingConfiguration mine = mic.getActiveRecordingConfiguration();
+                    s.silenced = mine != null && mine.isClientSilenced();
+                    // Subito, senza aspettare che il modello sia carico.
+                    if (s.silenced) ui.post(() -> {
+                        if (current(s) && !s.stop) status.setText(R.string.ime_mic_busy);
+                    });
+                    nextCheck = now + 500;
+                }
             }
             // L'ultimo blocco, anche se incompleto: può contenere la fine di una parola.
             if (n > 0 && !s.cancelled && !s.frames.offer(Arrays.copyOf(frame,n)))

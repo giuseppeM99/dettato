@@ -12,7 +12,7 @@ android {
         applicationId 'xyz.giuseppem99.dettato'
         minSdk 28
         targetSdk 36
-        versionCode 11
+        versionCode 12
         versionName '1.1'
         ndk { abiFilters.add(providers.gradleProperty('abi').getOrElse('arm64-v8a')) }
     }
