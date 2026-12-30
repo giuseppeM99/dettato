@@ -1,3 +1,3 @@
-• When you hold Conferma, the message is sent only if all the dictated text was inserted.
+• When you hold Conferma, the message is not sent if the field rejected or cut the dictated text.
 • In fields that don't support sending, the text is only inserted.
-• Messages are no longer lost when the app is busy.
+• More reliable sending when the app is busy.

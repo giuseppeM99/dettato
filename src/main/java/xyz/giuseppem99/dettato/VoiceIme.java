@@ -461,8 +461,13 @@ public final class VoiceIme extends InputMethodService {
         if (preview != null) preview.setText("");
         backSession = null;
         active = null;
-        sending = null;
         unregisterBack();
+        // Il campo è cambiato mentre si aspettava di inviare: niente invio, e si torna subito alla
+        // tastiera di prima. Annullare soltanto l'attesa lascerebbe aperta la dettatura, ferma.
+        if (sending == null) return;
+        sending = null;
+        ui.removeCallbacks(leave);
+        ui.post(leave);
     }
 
     // Android può chiamare questi metodi in ordine diverso. La dettatura parte una sola volta per
@@ -508,16 +513,16 @@ public final class VoiceIme extends InputMethodService {
     @Override public void onWindowHidden() {
         boolean wasVisible = visible;
         visible = autoStart = false;
-        ui.removeCallbacks(leave);
         abort();
+        ui.removeCallbacks(leave);
         // Se la tastiera viene chiusa in altro modo, la prossima volta si riapre quella normale.
         if (wasVisible && !leaving) previous();
         super.onWindowHidden();
     }
     @Override public void onUnbindInput() { abort(); super.onUnbindInput(); }
     @Override public void onDestroy() {
-        ui.removeCallbacks(leave);
         abort();
+        ui.removeCallbacks(leave);
         // Il modello va liberato dallo stesso thread che lo usa, a lavoro finito.
         worker.execute(() -> { if (engine != null) engine.close(); });
         recorder.shutdown();
