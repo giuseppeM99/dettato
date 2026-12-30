@@ -1,3 +1,3 @@
 • Tieni premuto Conferma per inserire il testo e inviare subito il messaggio, nelle app che lo permettono.
-• La dettatura ora funziona anche mentre registri lo schermo con il microfono.
+• Su Android 11 e successivi puoi dettare anche mentre registri lo schermo con il solo microfono.
 • Se un'altra app tiene occupato il microfono, Dettato te lo dice.

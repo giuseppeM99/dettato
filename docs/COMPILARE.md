@@ -45,4 +45,4 @@ Ogni push su `main` e ogni pull request compila, prova il motore e verifica l'AP
 
 ## Licenza
 
-GPL-3.0-or-later, vedi [LICENSE](../LICENSE). Usa [TinyASR](https://github.com/dkaraush/tinyasr) e il suo modello (GPL-3.0-or-later) e Silero VAD (MIT). Attribuzioni complete in [NOTICE.txt](../src/main/assets/NOTICE.txt). Nessuna affiliazione con Telegram.
+GPL-3.0-or-later, vedi [LICENSE](../LICENSE). Usa [TinyASR](https://github.com/dkaraush/tinyasr) e il suo modello (Apache 2.0) e Silero VAD (MIT). Attribuzioni complete in [NOTICE.txt](../src/main/assets/NOTICE.txt). Nessuna affiliazione con Telegram.

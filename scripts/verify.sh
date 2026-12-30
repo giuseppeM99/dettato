@@ -12,6 +12,7 @@ test "$("$bt/aapt" dump permissions "$apk" | grep uses-permission)" = "uses-perm
 test "$(unzip -Z1 "$apk" | grep '^lib/')" = lib/arm64-v8a/libdettato.so
 for m in model vad; do unzip -p "$apk" assets/$m.bin | cmp - src/main/assets/$m.bin; done
 unzip -p "$apk" assets/GPL-3.0.txt | cmp - LICENSE
+unzip -p "$apk" assets/APACHE-2.0.txt | cmp - vendor/tinyasr/LICENSE
 unzip -p "$apk" lib/arm64-v8a/libdettato.so >build/check.so
 readelf -h build/check.so | grep AArch64
 readelf -lW build/check.so | grep LOAD

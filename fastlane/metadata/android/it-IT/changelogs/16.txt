@@ -1,0 +1,3 @@
+• Tenendo premuto Conferma, il messaggio non parte se il campo ha rifiutato o tagliato il testo dettato.
+• Nei campi che non prevedono l'invio il testo viene soltanto inserito.
+• Invio più affidabile quando l'app è occupata.

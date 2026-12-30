@@ -62,4 +62,4 @@ L'app è in Java, senza dipendenze. Il riconoscimento usa [TinyASR](https://gith
 
 ## Licenza
 
-[GPL-3.0-or-later](LICENSE). TinyASR e il suo modello sono GPL-3.0-or-later, Silero VAD è MIT: le attribuzioni complete sono in [NOTICE.txt](src/main/assets/NOTICE.txt). Nessuna affiliazione con Telegram. Google Play e il logo di Google Play sono marchi di Google LLC.
+[GPL-3.0-or-later](LICENSE). TinyASR e il suo modello sono Apache 2.0, Silero VAD è MIT: le attribuzioni complete sono in [NOTICE.txt](src/main/assets/NOTICE.txt). Nessuna affiliazione con Telegram. Google Play e il logo di Google Play sono marchi di Google LLC.

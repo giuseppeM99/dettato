@@ -28,6 +28,17 @@ public final class VoiceIme extends InputMethodService {
     private Button confirm;
     private boolean visible, leaving, autoStart;
     private Session active;
+    // Cursore del campo, comunicato da Android. Sono solo posizioni: il testo non viene letto.
+    private int selStart = -1, selEnd = -1;
+    // Dettatura inserita che aspetta di essere inviata, e dove deve trovarsi il cursore.
+    private Session sending;
+    private int sendAt;
+    private final Runnable leave = () -> {
+        sending = null;
+        if (!visible || leaving) return;
+        idle(R.string.ime_inserted);
+        previous();
+    };
 
     // Una dettatura. È legata al campo in cui è iniziata: se il campo cambia, il testo
     // viene scartato invece di finire in quello sbagliato.
@@ -67,14 +78,16 @@ public final class VoiceIme extends InputMethodService {
     // Cosa fare dopo l'inserimento se si tiene premuto Conferma. Si usa l'azione dichiarata dal
     // campo (invia, vai, cerca). I campi a più righe di solito non la dichiarano, ma molte chat,
     // come Telegram, inviano lo stesso se la ricevono. Alle altre arriva un Invio che i campi
-    // standard scartano, senza andare a capo.
+    // standard scartano, senza andare a capo. Chi dichiara "nessuna azione", come le pagine web
+    // con campi a più righe, riceve solo il testo.
     private int sendAction() {
         EditorInfo field = getCurrentInputEditorInfo();
         int action = field.imeOptions & EditorInfo.IME_MASK_ACTION;
         if (action == EditorInfo.IME_ACTION_SEND || action == EditorInfo.IME_ACTION_GO
             || action == EditorInfo.IME_ACTION_SEARCH) return action;
-        int multiline = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE;
-        return (field.inputType & multiline) == multiline ? EditorInfo.IME_ACTION_SEND
+        boolean multiline = (field.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT
+            && (field.inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
+        return multiline && action != EditorInfo.IME_ACTION_NONE ? EditorInfo.IME_ACTION_SEND
             : EditorInfo.IME_ACTION_NONE;
     }
 
@@ -148,6 +161,7 @@ public final class VoiceIme extends InputMethodService {
         if (leaving) return;
         leaving = true;
         autoStart = false;
+        ui.removeCallbacks(leave);
         if (!switchToPreviousInputMethod() && visible) {
             leaving = false;
             getSystemService(InputMethodManager.class).showInputMethodPicker();
@@ -402,13 +416,42 @@ public final class VoiceIme extends InputMethodService {
             previous();
             return;
         }
+        // Un campo può scartare o accorciare il testo (per esempio per un limite di caratteri) senza
+        // dirlo, e l'invio manderebbe solo quello che c'era prima. Si invia quindi quando il cursore
+        // è avanzato di tutto il testo dettato. Se non succede entro mezzo secondo, niente invio.
+        if (s.action != EditorInfo.IME_ACTION_NONE && selStart >= 0 && selEnd >= 0) {
+            sending = s;
+            sendAt = Math.min(selStart, selEnd) + text.length();
+        }
         if (!s.connection.commitText(text, 1)) {
+            sending = null;
             idle(R.string.ime_insert_error);
             return;
         }
-        if (s.action != EditorInfo.IME_ACTION_NONE) s.connection.performEditorAction(s.action);
-        idle(R.string.ime_inserted);
-        previous();
+        if (sending == null) {
+            delivered(s);
+            leave.run();
+        } else ui.postDelayed(leave, 500);
+    }
+
+    // Testo e azione arrivano all'app con un po' di ritardo. Se intanto si cambia tastiera, Android
+    // scarta quelli non ancora consegnati. Questa richiesta passa dalla stessa coda e aspetta la
+    // risposta (al massimo 2 secondi), quindi quando torna sono arrivati. Non legge il testo.
+    private static void delivered(Session s) { s.connection.getCursorCapsMode(0); }
+
+    @Override public void onUpdateSelection(int oldStart, int oldEnd, int start, int end,
+            int composingStart, int composingEnd) {
+        super.onUpdateSelection(oldStart, oldEnd, start, end, composingStart, composingEnd);
+        selStart = start;
+        selEnd = end;
+        Session s = sending;
+        if (s == null || start != sendAt || end != sendAt) return;
+        sending = null;
+        if (visible && !leaving && allowed() && getCurrentInputConnection() == s.connection) {
+            s.connection.performEditorAction(s.action);
+            delivered(s);
+        }
+        leave.run();
     }
 
     // Annulla senza inserire nulla. Si può chiamare in qualsiasi momento, anche senza una dettatura.
@@ -419,6 +462,12 @@ public final class VoiceIme extends InputMethodService {
         backSession = null;
         active = null;
         unregisterBack();
+        // Il campo è cambiato mentre si aspettava di inviare: niente invio, e si torna subito alla
+        // tastiera di prima. Annullare soltanto l'attesa lascerebbe aperta la dettatura, ferma.
+        if (sending == null) return;
+        sending = null;
+        ui.removeCallbacks(leave);
+        ui.post(leave);
     }
 
     // Android può chiamare questi metodi in ordine diverso. La dettatura parte una sola volta per
@@ -449,6 +498,8 @@ public final class VoiceIme extends InputMethodService {
     @Override public void onStartInput(EditorInfo info, boolean restarting) {
         abort();
         super.onStartInput(info, restarting);
+        selStart = info.initialSelStart;
+        selEnd = info.initialSelEnd;
         idle(R.string.ime_ready);
     }
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
@@ -463,6 +514,7 @@ public final class VoiceIme extends InputMethodService {
         boolean wasVisible = visible;
         visible = autoStart = false;
         abort();
+        ui.removeCallbacks(leave);
         // Se la tastiera viene chiusa in altro modo, la prossima volta si riapre quella normale.
         if (wasVisible && !leaving) previous();
         super.onWindowHidden();
@@ -470,6 +522,7 @@ public final class VoiceIme extends InputMethodService {
     @Override public void onUnbindInput() { abort(); super.onUnbindInput(); }
     @Override public void onDestroy() {
         abort();
+        ui.removeCallbacks(leave);
         // Il modello va liberato dallo stesso thread che lo usa, a lavoro finito.
         worker.execute(() -> { if (engine != null) engine.close(); });
         recorder.shutdown();

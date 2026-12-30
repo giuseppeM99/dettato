@@ -1,0 +1,3 @@
+• When you hold Conferma, the message is not sent if the field rejected or cut the dictated text.
+• In fields that don't support sending, the text is only inserted.
+• More reliable sending when the app is busy.
